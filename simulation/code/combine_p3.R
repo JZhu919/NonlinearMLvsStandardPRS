@@ -1,0 +1,44 @@
+# combine_p3.R
+
+options(bitmapType = "cairo")
+
+library(ggplot2)
+library(cowplot)
+
+configs <- c(
+  "n10000_k200_h20.5_nint2_maf0.10-0.50",
+  "n100000_k200_h20.5_nint2_maf0.10-0.50",
+  "n10000_k200_h20.5_nint20_maf0.10-0.50",
+  "n100000_k200_h20.5_nint20_maf0.10-0.50",
+  "n10000_k200_h20.5_nint199_maf0.10-0.50",
+  "n100000_k200_h20.5_nint199_maf0.10-0.50"
+)
+
+plots <- lapply(configs, function(x) readRDS(file.path("figures", x, "lambdaI_comparison.rds")))
+
+legend <- get_legend(plots[[1]] + theme(legend.position = "bottom"))
+plots <- lapply(plots, function(p) p + theme(legend.position = "none"))
+
+plot_matrix <- plot_grid(plotlist = plots, ncol = 2, nrow = 3, align = "hv")
+
+col_labels <- plot_grid(
+  ggdraw() + draw_label("n = 10,000", x = 0.6, size = 14),
+  ggdraw() + draw_label("n = 100,000", x = 0.6, size = 14),
+  ncol = 2
+)
+
+row_labels <- plot_grid(
+  ggdraw() + draw_label(expression(n[int] == 2), angle = 90, size = 14),
+  ggdraw() + draw_label(expression(n[int] == 20), angle = 90, size = 14),
+  ggdraw() + draw_label(expression(n[int] == 199), angle = 90, size = 14),
+  ncol = 1
+)
+
+main <- plot_grid(row_labels, plot_matrix, rel_widths = c(0.08, 1))
+main <- plot_grid(col_labels, main, ncol = 1, rel_heights = c(0.05, 1))
+final_plot <- plot_grid(main, legend, ncol = 1, rel_heights = c(1, 0.08))
+
+ggsave("figures/lambdaI_comparison_all.png", final_plot, width = 12, height = 15, dpi = 300, type = "cairo", bg = "white")
+
+message("Saved: figures/lambdaI_comparison_all.png")
+
